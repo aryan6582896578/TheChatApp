@@ -30,7 +30,7 @@ function HomePageNavbar() {
 
         <div className="end-[20px] flex absolute h-full pt-[20px] pb-[20px]">
             <button className="bg-textColor/90 text-otherColor font-semibold w-fit text-[20px] rounded-[5px] pl-[15px] pr-[15px] hover:bg-textColor/70 cursor-pointer" onClick={()=>{
-                {document.cookie?navigate(`${import.meta.env.VITE_VERSION_LIVE}/@me/chat`):navigate(`${import.meta.env.VITE_VERSION_LIVE}/login`)}
+                {document.cookie?navigate(`${import.meta.env.VITE_VERSION_LIVE}/@me/chat`):navigate(`/login`)}
             }}>{ document.cookie? "Continue":"Login"}</button>
         </div>
 

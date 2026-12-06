@@ -1,7 +1,8 @@
 import dotenv from "dotenv";
 dotenv.config();
 import { mongoose, Schema } from "mongoose";
-const uri = `mongodb+srv://${process.env.MongoUsername}:${process.env.MongoPassword}@chatappmerndb.0otjpzl.mongodb.net/?appName=ChatAppMernDb`
+const uri = `mongodb+srv://${process.env.MongoUsername}:${process.env.MongoPassword}@thechatappmongodbs27.aebqvnn.mongodb.net/?appName=TheChatAppMongoDBS27&compressors=zlib`
+
 
 async function dbApp() {
   try {

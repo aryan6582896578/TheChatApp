@@ -1,9 +1,9 @@
-import { useState,useEffect } from "react";
+import { useState} from "react";
 import {useNavigate } from "react-router";
-import axios from "axios";
 import LoadingPage from "../otherComponents/loadingPage";
+import { authApi } from "../../api/auth";
 
-export default function LoginPage() {
+export default function LoginComponent() {
   const navigate = useNavigate();
   const [userData, setuserData] = useState({ username: "", password: "" });
   const [loadingPage, setloadingPage] = useState(false);
@@ -13,12 +13,10 @@ export default function LoginPage() {
 
   async function loginCheck() {
     setuserData({ username: "", password: "" });
-    if (userData.username && userData.password) {
+    if(userData.username && userData.password) {
       setloadingPage(true);
       try {
-        const loginData = await axios.post(`${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/login`,userData,{
-        withCredentials: true,
-        });
+        const loginData = await authApi.login(userData)
         if (loginData.data.status === "userValid") {
           setuserData({ username: "", password: "" })
           setloadingPage(false);
@@ -29,11 +27,11 @@ export default function LoginPage() {
           setdisplayError("invalid username or password");
         }
     } catch (error) {
-      console.error("api error", error);
+      console.error("Error In User Login", error);
     }
-    } else {
-      setdisplayError("username or password cannot be empty");
-    }
+  } else {
+    setdisplayError("username or password cannot be empty");
+  }
     
   } 
 
@@ -82,7 +80,7 @@ export default function LoginPage() {
                 <button onMouseEnter={changedisplayPassword}  onMouseLeave={changedisplayPassword} className="absolute right-[5px] top-[5px] p-0 hover:cursor-pointer" >
                   <div className="bg-red-500 hover:bg-otherColor min-w-[5px] min-h-[25px] duration-[0.5s] rounded-[5px]"></div>
                 </button>
-              </div> {/*  add password regex */}
+              </div>
 
             </div>
 
@@ -91,7 +89,7 @@ export default function LoginPage() {
                   Login
                 </button>
                 <div>
-                  <button className="text-otherColor/70 hover:underline hover:text-otherColor duration-[0.5s] ml-[10px] mb-[5px] mt-[5px] hover:opacity-[100%] cursor-pointer" onClick={()=>{navigate(`/${import.meta.env.VITE_VERSION_LIVE}/register`)}}>Register?</button>
+                  <button className="text-otherColor/70 hover:underline hover:text-otherColor duration-[0.5s] ml-[10px] mb-[5px] mt-[5px] hover:opacity-[100%] cursor-pointer" onClick={()=>{navigate(`/register`)}}>Register?</button>
                 </div>
             </div>
           </div>

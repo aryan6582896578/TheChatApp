@@ -10,7 +10,7 @@ export default function user(app,io,upload,redisClient){
   async function checkJwt(req, res, next) {
       try {
         const validToken = verifyJwt(req.cookies.tokenJwt , "v2 user ");
-        console.log("jwt check in user v2")
+        console.log("jwt check in user v2",validToken)
         req.validUser=false;
         if (validToken.userId && validToken.lastUpdated) {
           const userIdValidToken = validToken.userId;

@@ -19,8 +19,8 @@ const redisClient = createClient({
     username: 'default',
     password: `${process.env.redisCloudPassword}`,
     socket: {
-        host: 'redis-16254.c305.ap-south-1-1.ec2.cloud.redislabs.com',
-        port: 16254
+        host: `${process.env.redisCloudHostName}`,
+        port: `${process.env.redisCloudPort}`,
     }
 });
 redisClient.on('error', err => console.log('Redis Client Error', err));
@@ -36,6 +36,7 @@ function flushCache(){
 
 import multer from "multer";
 import { routesv2 } from "./routes/routesv2.js";
+import { routesv1 } from "./routes/routes.js";
 const storage = multer.memoryStorage()
 const upload = multer({ storage })
 
@@ -68,6 +69,7 @@ const io = new Server(httpServer, {
 runsocket(io,redisClient)
 runroutes(app,io,upload)
 routesv2(app,io,upload,redisClient)
+routesv1(app,io,upload,redisClient)
 
 async function runServer() {
   try {

@@ -9,9 +9,9 @@ import ChatPage from "./components/homePageComponents/chatPage.jsx";
 import RegisterPage from "./components/authComponents/RegisterPage.jsx"
 import AuthCheckRoute from "./components/authComponents/AuthCheckRoute.jsx"
 import MainChatPage from "./components/chatPageComponents/MainChatPage.jsx"
-import LoginPage from "./components/authComponents/LoginPage.jsx";
 import { emitter, socket } from "./components/managesocket.js";
 import axios from "axios";
+import LoginComponent from "./components/authComponents/LoginComponent.jsx";
 
 
 let container = null;
@@ -54,8 +54,8 @@ document.addEventListener("DOMContentLoaded",async function (event) {
           <Route path="/" element={<HomePage />} />
           <Route path="*" element={<ErrorPage />} />
 
-          <Route path={`${import.meta.env.VITE_VERSION_LIVE}`} element={<AuthCheckPre />}>
-            <Route path="login" element={<LoginPage />} />
+          <Route  element={<AuthCheckPre />}>
+            <Route path="login" element={<LoginComponent />} />
             <Route path="register" element={< RegisterPage/>} />
           </Route>
 

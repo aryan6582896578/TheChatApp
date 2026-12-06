@@ -66,6 +66,7 @@ export function ChatBoxComponent({userId}) {
       }
       socket.emit(`${parms.serverId}/${parms.channelId}`, userMessage)
       socket.emit("testserver","yep frontend");
+      socket.emit('chat message', userMessage);
       setmessageData("")
     }
   };
@@ -90,6 +91,10 @@ export function ChatBoxComponent({userId}) {
     socket.on(`${serverId}/${channelId}`,async (messageData)=>{
       setdisplayMessageSocket(x=>[...x,messageData])    
     })
+        socket.on('chat message', (msg) => {
+      setdisplayMessageSocket(x=>[...x,msg])  
+      console.log(msg)
+    });
 
     return () => {
       socket.off(`${parms.serverId}/${parms.channelId}`);

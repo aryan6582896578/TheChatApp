@@ -21,7 +21,7 @@ export default function AuthCheckMain() {
       // socket.emit(userData.data.userId,"yep frontend");
     }else{
       socket.disconnect();
-      navigate(`/${import.meta.env.VITE_VERSION_LIVE}/login`);
+      navigate(`/login`);
     }
   }
   useEffect(() => {
