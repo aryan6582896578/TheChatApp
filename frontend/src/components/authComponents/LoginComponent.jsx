@@ -1,7 +1,7 @@
 import { useState} from "react";
 import {useNavigate } from "react-router";
 import LoadingPage from "../otherComponents/loadingPage";
-import { authApi } from "../../api/auth";
+import axios from "axios";
 
 export default function LoginComponent() {
   const navigate = useNavigate();
@@ -16,7 +16,9 @@ export default function LoginComponent() {
     if(userData.username && userData.password) {
       setloadingPage(true);
       try {
-        const loginData = await authApi.login(userData)
+        const loginData = await axios.post(`${import.meta.env.VITE_BASESERVERURL}/auth/login`,userData,{
+          withCredentials: true,
+        });
         if (loginData.data.status === "userValid") {
           setuserData({ username: "", password: "" })
           setloadingPage(false);

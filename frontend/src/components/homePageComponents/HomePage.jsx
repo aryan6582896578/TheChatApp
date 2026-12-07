@@ -5,13 +5,14 @@ export default function HomePage() {
   return (
     <div className="bg-secondaryColor h-full">
         <HomePageNavbar/>
-                <div className="">
+        hmm
+                {/* <div className="">
           <button onClick={()=>{
             // alert("hi")
              window.location.href = `${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/google/auth`;
             
           }} > GOOGLE</button>
-        </div>
+        </div> */}
     </div>
   );
 }

@@ -4,8 +4,8 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 const saltCount = process.env.saltCount;
 
-export function signJwt(userId,timestamp) {
-  const createJwtToken = jwt.sign({userId: userId,lastUpdated:timestamp || 0 },process.env.privateKey);
+export function signJwt(userId,timestamp,version) {
+  const createJwtToken = jwt.sign({userId: userId,issued:timestamp,version:version},process.env.privateKey,{ expiresIn: '15d' });
   return createJwtToken;
 }
 

@@ -1,6 +1,6 @@
 import express from "express";
 import { signJwt,verifyJwt,createPasswordHash,checkPasswordHash, } from "../../database/managedata/authData.js";
-import { getChannelName, getServerChannelMemberList, getServerData, getUserData, getUserDataId, getUsername, validInviteCode, validServerChannelList } from "../../database/managedata.js";
+import { getChannelName, getServerChannelMemberList, getServerData, getUserData, getUserProfile, getUsername, validInviteCode, validServerChannelList } from "../../database/managedata.js";
 import { inviteDataModel, messageDataModel, serverChannelsDataModel, serverDataModel, userDataModel } from "../../database/schema/databaseSchema.js";
 import { createCustomId } from "../../database/managedata/customData.js";
 import { channelPermissionCheck } from "./other.js";
@@ -121,7 +121,7 @@ export default function serverV2(app,io,upload,redisClient){
                 usernameList.map(async (userId) => {
                   let getRedisData = await redisClient.hGetAll(userId[0]);
                   if(Object.keys(getRedisData).length===0){
-                    const getUserDataDb = await getUserDataId(userId[0])
+                    const getUserDataDb = await getUserProfile(userId[0])
                     // console.log(getUserDataDb)
                     const setRedisData = await redisClient.hSet(userId[0],{
                       userprofileurl:getUserDataDb.userprofileurl,
@@ -252,7 +252,7 @@ export default function serverV2(app,io,upload,redisClient){
             // console.log(userMessage.userId)
             let getRedisData = await redisClient.hGetAll(userMessage.userId);
             if (Object.keys(getRedisData).length === 0) {
-              const getUserDataDb = await getUserDataId(userMessage.userId);
+              const getUserDataDb = await getUserProfile(userMessage.userId);
               console.log(getUserDataDb)
               const setRedisData = await redisClient.hSet(userMessage.userId, {
                 userprofileurl: getUserDataDb.userprofileurl,
@@ -285,7 +285,7 @@ export default function serverV2(app,io,upload,redisClient){
             let getRedisData = await redisClient.hGetAll(userMessage.userId);
             // console.log(getRedisData)
             if (Object.keys(getRedisData).length === 0) {
-              const getUserDataDb = await getUserDataId(userMessage.userId);
+              const getUserDataDb = await getUserProfile(userMessage.userId);
               console.log(getUserDataDb,"hmmm")
               const setRedisData = await redisClient.hSet(userMessage.userId, {
                 userprofileurl: getUserDataDb.userprofileurl,

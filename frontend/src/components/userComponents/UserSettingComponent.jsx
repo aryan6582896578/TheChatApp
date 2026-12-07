@@ -1,10 +1,11 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useContext } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import axios from "axios";
+import { AuthContext } from "../authComponents/AuthCheck";
 
 export function UserSettingComponent({setsettingDisplay}){
+  const {userData}=useContext(AuthContext)
   const navigate = useNavigate();
-  const [userData, setuserData] = useState({username: null,userprofileurl: null});
   const [uploadedImage, setuploadedImage] = useState(null);
   const [uploadProfileComponentDisplay ,setuploadProfileComponentDisplay]=useState(false);
 
@@ -41,19 +42,8 @@ export function UserSettingComponent({setsettingDisplay}){
     
   }
 
-  async function getUserData() {
-    try {
-      const getUserData = await axios.get(`${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/@me`,{
-          withCredentials: true,});
-      if (getUserData) {
-        setuserData({...userData,username: getUserData.data.username,userprofileurl: getUserData.data.userprofileurl}); //userprofileurl:getUserData.data.userprofileurl
-      }
-    } catch (error) {
-      console.log(error, "error get user info");
-    }
-  }
   function logoutUser() {
-    document.cookie = "tokenJwt=;max-age=0; path=/;";
+    document.cookie = "jwtToken=;max-age=0; path=/;";
     navigate("/");
   }
   async function saveProfile(){
@@ -77,11 +67,8 @@ export function UserSettingComponent({setsettingDisplay}){
     }
   }
   useEffect(() => {
-    if(userData.username===null){
-          getUserData();
-    }
+
     return ()=>{
-      setuserData({...setuserData,username:null,userprofileurl:null})
       setnewUsername({...setnewUsername,newUsername:null})
     }
   }, []);

@@ -3,7 +3,7 @@ import {useNavigate } from "react-router";
 import LoadingPage from "../otherComponents/loadingPage";
 import axios from "axios";
 
-export default function RegisterPage() {
+export default function RegisterComponent() {
   const [userData, setuserData] = useState({ username: "", password: "" });
   const [loadingPage, setloadingPage] = useState(false);
   const [displayPassword, setdisplayPassword] = useState(false);
@@ -16,8 +16,8 @@ export default function RegisterPage() {
     if (userData.username && userData.password) {
       setloadingPage(true);
       try {
-        const registerData = await axios.post(`${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/register`,userData,{
-        withCredentials: true,
+        const registerData = await axios.post(`${import.meta.env.VITE_BASESERVERURL}/auth/register`,userData,{
+          withCredentials: true,
         });
         if (registerData.data.status === "userCreated") {
           setuserData({ username: "", password: "" })
@@ -110,7 +110,7 @@ export default function RegisterPage() {
                   Register
               </button>   
               <div>
-                <button className="text-otherColor opacity-[70%] hover:underline hover:text-otherColor duration-[0.5s] ml-[10px] mb-[5px] mt-[5px] hover:opacity-[100%] hover:cursor-pointer" onClick={()=>{navigate(`/${import.meta.env.VITE_VERSION_LIVE}/login`)}}>Login?</button>
+                <button className="text-otherColor opacity-[70%] hover:underline hover:text-otherColor duration-[0.5s] ml-[10px] mb-[5px] mt-[5px] hover:opacity-[100%] hover:cursor-pointer" onClick={()=>{navigate(`/login`)}}>Login?</button>
               </div>
             </div>
             </div>

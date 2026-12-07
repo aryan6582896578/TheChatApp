@@ -1,66 +1,60 @@
 import express from "express";
 import { signJwt,verifyJwt,createPasswordHash,checkPasswordHash, } from "../database/managedata/authData.js";
-import { getUserData } from "../database/managedata.js";
 import { serverChannelsDataModel, serverDataModel, userDataModel } from "../database/schema/databaseSchema.js";
 import { createCustomId } from "../database/managedata/customData.js";
-import  { getGoogleAuthUrl, oauth2Client } from "../auth/googleoauth.js";
-import url from 'url';
+import { getUserProfile } from "../database/managedata.js";
+// import  { getGoogleAuthUrl, oauth2Client } from "../auth/googleoauth.js";
+// import url from 'url';
+// import { google } from 'googleapis';
+// import crypto from 'crypto';
 const router = express.Router({ mergeParams: true })
-import { google } from 'googleapis';
-import crypto from 'crypto';
+
 export default function auth(app,io,upload,redisClient){
   async function checkJwt(req, res, next) {
       try {
-        const cookie = req.cookies.tokenJwt;
-        
+        const cookie = req.cookies.jwtToken;
+        console.log(cookie)
         if(cookie){
 
-            const validToken = verifyJwt(req.cookies.tokenJwt , "v2 auth");
+            const validToken = verifyJwt(cookie);
+            console.log(validToken)
             if (validToken) {
-                req.validUser = true;
+                req.validUser=true;
+                req.userId=validToken.userId;
+                req.version=validToken.version;
             } else {
+                // res.clearCookie("tokenJwt");
                 req.validUser = false;
+                res.json({ status: "userInvalid" });
             }   
         }
       } catch (error) {
-        console.log("no cookie jwtcheck dd");
+        console.log("no cookie jwtcheck auth");
       }
       next();
   }
-// const oauth2Client = new google.auth.OAuth2(
-//   process.env.GoogleClientId,
-//   process.env.GoogleClientSecret,
-//   process.env.GoogleRedirectURL,
-// );
-// const scopes = [
-//   'https://www.googleapis.com/auth/userinfo.email',
-//   'https://www.googleapis.com/auth/userinfo.profile'
-// ];
-  router.get("/google/google-callback",async(req,res)=>{
-    // console.log(req.query)
-    let q = url.parse(req.url, true).query;
-    console.log(q)
-        // let x = await getcc(q.code)
+  router.get("/@me", checkJwt, async (req, res) => {
+    if (req.validUser) {
+      const userData = await getUserProfile(req.userId);
+      const versionDB = userData.version
+      const versionJWT = req.version
+      if(versionDB===versionJWT){
+        res.json({
+          status: "userValid",
+          username: userData.username,
+          userprofileurl: userData.userprofileurl,
+          userId:req.userId
+        });
+      }else{
+        // res.clearCookie("tokenJwt");
+        console.log("clear??")
+        res.json({ status: "jwtInvalid" });
+      }
 
-    const { tokens } = await oauth2Client.getToken(q.code);
-    console.log(tokens.access_token);
-const ticket = await oauth2Client.verifyIdToken({
-  idToken: tokens.id_token,
-  audience: process.env.GoogleClientId,
-});
-
-const payload = ticket.getPayload();
-console.log(payload);
-        console.log(q)
-    
-    res.json({"hmm":"ok??"})
-  })
-  router.get("/google/auth",async(req,res)=>{
-    const link = await getGoogleAuthUrl();
-    // res.json({"link":link})
-    res.redirect(link)
-  })
-
+    } else {
+      res.json({ status: "userInvalid" });
+    }
+  });
   router.post("/register",checkJwt, async (req, res) => {
     if(req.validUser){
         res.json({ status: "userValid" });
@@ -82,6 +76,7 @@ console.log(payload);
             const defaultServer = "7326033090969600000";
             const hashedhPassword = await createPasswordHash(passwordData);
             const timestamp = Date.now();
+            const version = 0;
             try {
             await userDataModel.create({
                 _id: `${userID}`,
@@ -90,7 +85,8 @@ console.log(payload);
                 createdDate: `${currentDate}`,
                 userid: `${userID}`,
                 userprofileurl: "https://res.cloudinary.com/dz9lsudey/image/upload/v1759405162/default_pfp_aflbjz.png",
-                lastUpdated:`${timestamp}`
+                lastUpdated:`${timestamp}`,
+                version:version
             });
 
             await userDataModel.findOneAndUpdate(
@@ -107,15 +103,14 @@ console.log(payload);
                 { serverId: `${defaultServer}` },
                 { $push: { members: `${userID}` } }
             );
-            const createToken = signJwt(userID,timestamp);
+            const createToken = signJwt(userID,timestamp,version);
             const userCreated = await userDataModel.findOne({
                 userid: `${userID}`,
             });
 
-            console.log(userCreated, "new user created");
-            res.cookie("tokenJwt", createToken, {
-                maxAge: 15 * 24 * 60 * 60 * 1000,
-            });
+            console.log(userCreated, "new user created",createToken);
+            res.cookie("jwtToken", createToken);
+
             res.json({ status: "userCreated" });
             } catch (error) {
             res.json({ status: "userExists" });
@@ -138,17 +133,18 @@ console.log(payload);
                     const checkHash = await checkPasswordHash(passwordData,getUserdata.password);
                     try {
                         if (getUserdata && checkHash === true) {
-                            const timestamp = getUserdata.lastUpdated;
+                            const timestamp = Date.now();
+                            const version = getUserdata.version
                             const setRedisData = await redisClient.hSet(getUserdata.userid,{
                                 userprofileurl:getUserdata.userprofileurl,
                                 lastUpdated:getUserdata.lastUpdated,
                                 username:usernameData
                             })
-                            const createToken = signJwt(userID,timestamp);
-                            const date = new Date();
-                            const currentDate = date.toUTCString();
-                            console.log("New Login: ",usernameData,currentDate)
-                            res.cookie("tokenJwt", createToken, {maxAge: 15 * 24 * 60 * 60 * 1000});
+
+                            const createToken = signJwt(userID,timestamp,version);
+                            console.log("New Login: ",usernameData,timestamp,createToken)
+                            res.cookie("jwtToken", createToken,{maxAge: 15 * 24 * 60 * 60 * 1000,httpOnly:true});
+                            res.cookie("haha","yess",{maxAge: 15 * 24 * 60 * 60 * 1000,httpOnly:true})
                             res.json({ status: "userValid" });
                         } else {
                             res.json({ status: "userInValid" });
@@ -166,11 +162,44 @@ console.log(payload);
             }
         }
     });
-    router.post("/token/me",checkJwt, async (req, res) => {
-     if(req.validUser){
+    // router.post("/token/me",checkJwt, async (req, res) => {
+    //  if(req.validUser){
 
-     }   
-    })
+    //  }   
+    // })
+// const oauth2Client = new google.auth.OAuth2(
+//   process.env.GoogleClientId,
+//   process.env.GoogleClientSecret,
+//   process.env.GoogleRedirectURL,
+// );
+// const scopes = [
+//   'https://www.googleapis.com/auth/userinfo.email',
+//   'https://www.googleapis.com/auth/userinfo.profile'
+// ];
+//   router.get("/google/google-callback",async(req,res)=>{
+//     // console.log(req.query)
+//     let q = url.parse(req.url, true).query;
+//     console.log(q)
+//         // let x = await getcc(q.code)
+
+//     const { tokens } = await oauth2Client.getToken(q.code);
+//     console.log(tokens.access_token);
+// const ticket = await oauth2Client.verifyIdToken({
+//   idToken: tokens.id_token,
+//   audience: process.env.GoogleClientId,
+// });
+
+// const payload = ticket.getPayload();
+// console.log(payload);
+//         console.log(q)
+    
+//     res.json({"hmm":"ok??"})
+//   })
+//   router.get("/google/auth",async(req,res)=>{
+//     const link = await getGoogleAuthUrl();
+//     // res.json({"link":link})
+//     res.redirect(link)
+//   })
   return router
 }
 

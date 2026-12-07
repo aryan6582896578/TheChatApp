@@ -8,7 +8,8 @@ const userData = mongoose.Schema({
  userid:{type:String,required:true},
  servers:{type:Array},
  userprofileurl:{type:String},
- lastUpdated:{type:String,required: true}
+ lastUpdated:{type:String,required: true},
+ version:{type:Number,required:true}
 },{ timestamps: true });
 const userDataModel = mongoose.model("userdata", userData);
 

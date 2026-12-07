@@ -1,6 +1,6 @@
 import express from "express";
 import {signJwt,verifyJwt,createPasswordHash,checkPasswordHash,} from "../../database/managedata/authData.js";
-import {getUserData,getUserDataId,userDataSeverList} from "../../database/managedata.js";
+import {getUserData,getUserProfile,userDataSeverList} from "../../database/managedata.js";
 import {inviteDataModel,serverChannelsDataModel,serverDataModel,userDataModel,} from "../../database/schema/databaseSchema.js";
 import { createCustomId } from "../../database/managedata/customData.js";
 import uploadImage from "../../database/managedata/imageData.js";
@@ -12,49 +12,52 @@ export default function user(app, io, upload, redisClient) {
       const validToken = verifyJwt(req.cookies.tokenJwt, "v2 user ");
       console.log("jwt check in user v2");
       req.validUser = false;
-      if (validToken.userId && validToken.lastUpdated) {
-        const userIdValidToken = validToken.userId;
-        // socket.to("testserver").emit("testserver", "hmmmmmm  testserver auth");
-        let redisData = await redisClient.hGetAll(userIdValidToken);
-        if (Object.keys(redisData).length === 0) {
-          console.log(`data not cached for ${userIdValidToken}`);
-          const userData = await getUserDataId(userIdValidToken);
+      if (validToken.userId) {
+        req.validUser=true;
+        req.userId=validToken.userId;
+        req.version=validToken.version;
+        // const userIdValidToken = validToken.userId;
+        // let redisData = await redisClient.hGetAll(userIdValidToken);
+        // if (Object.keys(redisData).length === 0) {
+        //   console.log(`data not cached for ${userIdValidToken}`);
+        //   const userData = await getUserDataId(userIdValidToken);
 
-          // console.log(userData)
-          if (validToken.lastUpdated != userData.lastUpdated) {
-            console.log("old jwt token");
-            res.clearCookie("tokenJwt");
-            req.validUser = false;
-          } else {
-            const setRedisData = await redisClient.hSet(userIdValidToken, {
-              userprofileurl: userData.userprofileurl,
-              lastUpdated: userData.lastUpdated,
-              username: userData.username,
-            });
-            req.userprofileurl = userData.userprofileurl;
-            req.validUser = true;
-            req.username = userData.username;
-            req.userId = userIdValidToken;
-          }
-        } else {
-          // console.log("tokenn",(validToken.lastUpdated),"redis",(parseInt(redisData.lastUpdated)))
-          if (validToken.lastUpdated != parseInt(redisData.lastUpdated)) {
-            console.log("old jwt token");
-            res.clearCookie("tokenJwt");
-            req.validUser = false;
-          } else {
-            req.userprofileurl = redisData.userprofileurl;
-            req.validUser = true;
-            req.username = redisData.username;
-            req.userId = userIdValidToken;
-            const something = "haha user";
-          }
+        //   // console.log(userData)
+        //   if (validToken.lastUpdated != userData.lastUpdated) {
+        //     console.log("old jwt token");
+        //     res.clearCookie("tokenJwt");
+        //     req.validUser = false;
+        //   } else {
+        //     const setRedisData = await redisClient.hSet(userIdValidToken, {
+        //       userprofileurl: userData.userprofileurl,
+        //       lastUpdated: userData.lastUpdated,
+        //       username: userData.username,
+        //     });
+        //     req.userprofileurl = userData.userprofileurl;
+        //     req.validUser = true;
+        //     req.username = userData.username;
+        //     req.userId = userIdValidToken;
+        //   }
+        // } else {
+        //   // console.log("tokenn",(validToken.lastUpdated),"redis",(parseInt(redisData.lastUpdated)))
+        //   if (validToken.lastUpdated != parseInt(redisData.lastUpdated)) {
+        //     console.log("old jwt token");
+        //     res.clearCookie("tokenJwt");
+        //     req.validUser = false;
+        //   } else {
+        //     req.userprofileurl = redisData.userprofileurl;
+        //     req.validUser = true;
+        //     req.username = redisData.username;
+        //     req.userId = userIdValidToken;
+        //     const something = "haha user";
+        //   }
 
-          // console.log(redisData);
-        }
+        //   // console.log(redisData);
+        // }
       } else {
         res.clearCookie("tokenJwt");
         req.validUser = false;
+        res.json({ status: "userInvalid" });
       }
     } catch (error) {
       console.log("no cookie jwtcheck");
@@ -62,20 +65,27 @@ export default function user(app, io, upload, redisClient) {
     next();
   }
 
-  router.get("/", checkJwt, async (req, res) => {
+  router.get("/@me", checkJwt, async (req, res) => {
     if (req.validUser) {
-      // let userData = await getUserData(req.username);
-      res.json({
-        status: "userValid",
-        username: req.username,
-        userId: req.userId,
-        userprofileurl: req.userprofileurl,
-      });
+      const userData = await getUserProfile(req.userId);
+      const versionDB = userData.version
+      const versionJWT = req.version
+      if(versionDB===versionJWT){
+        res.json({
+          status: "userValid",
+          username: userData.username,
+          userprofileurl: userData.userprofileurl,
+        });
+      }else{
+        res.clearCookie("tokenJwt");
+        res.json({ status: "jwtInvalid" });
+      }
+
     } else {
-      res.clearCookie("tokenJwt");
       res.json({ status: "userInvalid" });
     }
   });
+
   router.post("/createServer", checkJwt, async (req, res) => {
     const serverName = req.body.serverName;
     if (req.validUser && serverName) {

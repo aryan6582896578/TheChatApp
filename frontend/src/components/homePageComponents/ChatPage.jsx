@@ -33,7 +33,6 @@ function DmListComponent() {
       <span className="overflow-y-hidden hover:overflow-y-auto pr-[10px] h-[100%]">
       </span>
       <UserProfileComponent />
-      
     </div>
   );
 }

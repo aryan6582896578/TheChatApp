@@ -1,6 +1,6 @@
 import express from "express";
 import { signJwt,verifyJwt,createPasswordHash,checkPasswordHash, } from "../../database/managedata/authData.js";
-import { getUserData, getUserDataId, userDataSeverList } from "../../database/managedata.js";
+import { getUserData, getUserProfile, userDataSeverList } from "../../database/managedata.js";
 import { inviteDataModel, serverChannelsDataModel, serverDataModel, userDataModel } from "../../database/schema/databaseSchema.js";
 import { createCustomId } from "../../database/managedata/customData.js";
 import uploadImage from "../../database/managedata/imageData.js";
@@ -18,7 +18,7 @@ export default function user(app,io,upload,redisClient){
           let redisData = await redisClient.hGetAll(userIdValidToken);
           if(Object.keys(redisData).length===0){
             console.log(`data not cached for ${userIdValidToken}`);
-            const userData= await getUserDataId(userIdValidToken)
+            const userData= await getUserProfile(userIdValidToken)
 
             // console.log(userData)
             if(validToken.lastUpdated!=userData.lastUpdated){

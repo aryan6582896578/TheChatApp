@@ -1,6 +1,6 @@
-import axios from "axios";
+// import axios from "axios";
 
-export const apiClient = axios.create({
-  baseURL: `${import.meta.env.VITE_BASESERVERURL}`,
-  withCredentials: true,
-});
+// export const apiClient = axios.create({
+//   baseURL: `${import.meta.env.VITE_BASESERVERURL}`,
+//   withCredentials: true,
+// });
