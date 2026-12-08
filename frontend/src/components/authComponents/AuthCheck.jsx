@@ -1,12 +1,10 @@
 import axios from 'axios';
-import { createContext, useContext, useEffect, useState } from 'react';
-import { Outlet } from 'react-router';
-import ServerErrorPage from '../otherComponents/ServerErrorPage';
+import { createContext,useEffect, useState } from 'react';
+import { Outlet} from 'react-router';
 import LoadingPage from '../otherComponents/loadingPage';
 
 export const AuthContext = createContext(null);
 export default function AuthCheck(){
-
     const[userData,setuserData]= useState(null);
     const[authStatus,setauthStatus]=useState(false);
     const[loading,setloading]=useState(true);
@@ -15,15 +13,16 @@ export default function AuthCheck(){
         try {
             const getUserData = await axios.get(`${import.meta.env.VITE_BASESERVERURL}/auth/@me`,{
                 withCredentials: true,
-                })
-            console.log(getUserData.data)
+            })
+            
             if(getUserData.data){
+                setloading(false)
                 if(getUserData.data.status==="userValid"){
-                    setuserData(getUserData.data||"ff")
+                    setuserData(getUserData.data)
                     setauthStatus(true)
+                }else{
+                    console.log(getUserData.data)
                 }
-                
-                
             }
         } catch (e) {
             console.log("Server Error AuthCheck",e);
@@ -34,7 +33,7 @@ export default function AuthCheck(){
 
     useEffect(() => {
         authenticateInitalLoad()
-        console.log("o inital check")
+        setloading(true)
     }, [])
   
     if(loading){

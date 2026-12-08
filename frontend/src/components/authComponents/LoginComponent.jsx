@@ -1,31 +1,34 @@
-import { useState} from "react";
+import { useContext, useState} from "react";
 import {useNavigate } from "react-router";
 import LoadingPage from "../otherComponents/loadingPage";
 import axios from "axios";
+import { AuthContext } from "./AuthCheck";
 
 export default function LoginComponent() {
+  const {setuserData,setauthStatus,userData,authStatus } = useContext(AuthContext)
   const navigate = useNavigate();
-  const [userData, setuserData] = useState({ username: "", password: "" });
+  const [userDataLogin, setuserDataLogin] = useState({ username: "", password: "" });
   const [loadingPage, setloadingPage] = useState(false);
   const [displayPassword, setdisplayPassword] = useState(false);
   const [displayError, setdisplayError] = useState("");
 
 
   async function loginCheck() {
-    setuserData({ username: "", password: "" });
-    if(userData.username && userData.password) {
+    if(userDataLogin.username && userDataLogin.password) {
       setloadingPage(true);
       try {
-        const loginData = await axios.post(`${import.meta.env.VITE_BASESERVERURL}/auth/login`,userData,{
+        const loginData = await axios.post(`${import.meta.env.VITE_BASESERVERURL}/auth/login`,userDataLogin,{
           withCredentials: true,
         });
         if (loginData.data.status === "userValid") {
-          setuserData({ username: "", password: "" })
+          setuserDataLogin({ username: "", password: "" })
           setloadingPage(false);
-          navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat`);
+          setuserData(loginData.data)
+          setauthStatus(true)
+          navigate(`/channels/@me`);
         } else if(loginData.data.status === "userInValid"){
           setloadingPage(false);
-          setuserData({ username: "", password: "" })
+          setuserDataLogin({ username: "", password: "" })
           setdisplayError("invalid username or password");
         }
     } catch (error) {
@@ -71,14 +74,14 @@ export default function LoginComponent() {
                   {displayError ? displayError : ""}
                 </span>
               </div>
-              <input type="text" maxLength={15} onChange={(e) => setuserData({ ...userData, username: e.target.value })} value={userData.username} className="p-[5px] outline-none bg-primaryColor text-otherColor rounded-[5px] mb-[5px]"/>
+              <input type="text" maxLength={15} onChange={(e) => setuserDataLogin({ ...userDataLogin, username: e.target.value })} value={userDataLogin.username} className="p-[5px] outline-none bg-primaryColor text-otherColor rounded-[5px] mb-[5px]"/>
 
               <div className="text-[13px] mb-[5px] font-semibold text-otherColor/80">
                 PASSWORD
                 <span className="text-red-500 font-semibold ml-[2px]">*</span>
               </div>
               <div className="relative">
-                <input type={displayPassword ? "text" : "password"} maxLength={30} onChange={(e) =>setuserData({ ...userData, password: e.target.value })} value={userData.password} className="p-[5px] outline-none bg-primaryColor text-otherColor w-full rounded-[5px]"/>
+                <input type={displayPassword ? "text" : "password"} maxLength={30} onChange={(e) => setuserDataLogin({ ...userDataLogin, password: e.target.value })} value={userDataLogin.password} className="p-[5px] outline-none bg-primaryColor text-otherColor w-full rounded-[5px]"/>
                 <button onMouseEnter={changedisplayPassword}  onMouseLeave={changedisplayPassword} className="absolute right-[5px] top-[5px] p-0 hover:cursor-pointer" >
                   <div className="bg-red-500 hover:bg-otherColor min-w-[5px] min-h-[25px] duration-[0.5s] rounded-[5px]"></div>
                 </button>

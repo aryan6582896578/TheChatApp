@@ -5,13 +5,13 @@ import jwt from "jsonwebtoken";
 const saltCount = process.env.saltCount;
 
 export function signJwt(userId,timestamp,version) {
-  const createJwtToken = jwt.sign({userId: userId,issued:timestamp,version:version},process.env.privateKey,{ expiresIn: '15d' });
+  const createJwtToken = jwt.sign({userId: userId,issued:timestamp,version:version},process.env.privateKey,{ expiresIn: '15d',algorithm: "HS256",issuer: "TheChatApp",audience: "TheChatAppUser" });
   return createJwtToken;
 }
 
 export function verifyJwt(token,location) {
   try {
-    const verifyJwtToken = jwt.verify(token, process.env.privateKey);
+    const verifyJwtToken = jwt.verify(token, process.env.privateKey,  {algorithms: ["HS256"],issuer: "TheChatApp",audience: "TheChatAppUser"});
     return verifyJwtToken;
   } catch (error) {
     console.log("invalid jwt",token , location);

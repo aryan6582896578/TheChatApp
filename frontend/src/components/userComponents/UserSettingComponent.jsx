@@ -42,9 +42,13 @@ export function UserSettingComponent({setsettingDisplay}){
     
   }
 
-  function logoutUser() {
-    document.cookie = "jwtToken=;max-age=0; path=/;";
-    navigate("/");
+  async function logoutUser() {
+    const logout = await axios.get(`${import.meta.env.VITE_BASESERVERURL}/auth/logout`,{
+          withCredentials: true,
+    });
+    if(logout.data.status==="ok"){
+      navigate("/")
+    }
   }
   async function saveProfile(){
     try {

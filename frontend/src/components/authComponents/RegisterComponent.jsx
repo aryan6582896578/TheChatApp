@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext } from "react";
 import {useNavigate } from "react-router";
 import LoadingPage from "../otherComponents/loadingPage";
 import axios from "axios";
+import { AuthContext } from "./AuthCheck";
 
 export default function RegisterComponent() {
-  const [userData, setuserData] = useState({ username: "", password: "" });
+  const {setuserData,setauthStatus } = useContext(AuthContext)
+  const [userDataRegister, setuserDataRegister] = useState({ username: "", password: "" });
   const [loadingPage, setloadingPage] = useState(false);
   const [displayPassword, setdisplayPassword] = useState(false);
   const [displayError, setdisplayError] = useState("");
@@ -12,39 +14,37 @@ export default function RegisterComponent() {
   const navigate = useNavigate();
 
   async function registerCheck() {
-    setuserData({ username: "", password: "" });
-    if (userData.username && userData.password) {
+    if (userDataRegister.username && userDataRegister.password) {
       setloadingPage(true);
       try {
-        const registerData = await axios.post(`${import.meta.env.VITE_BASESERVERURL}/auth/register`,userData,{
+        const registerData = await axios.post(`${import.meta.env.VITE_BASESERVERURL}/auth/register`,userDataRegister,{
           withCredentials: true,
         });
-        if (registerData.data.status === "userCreated") {
-          setuserData({ username: "", password: "" })
-          navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat`);
-        } else if(registerData.data.status === "userExists"){
-          setloadingPage(false);
-          setuserData({ username: "", password: "" })
-          setdisplayError("username is taken");
-        }else if(registerData.data.status==="usernameLimitMin"){
-          setloadingPage(false);
-          setuserData({ username: "", password: "" })
-          setdisplayError("username cannot be less than 4 character");        
-        }else if(registerData.data.status==="usernameLimitMax"){
-          setloadingPage(false);
-          setuserData({ username: "", password: "" })
-          setdisplayError("username cannot be greater than 15 character");        
-        }else if(registerData.data.status==="passwordLimitMax"){
-          setloadingPage(false);
-          setuserData({ username: "", password: "" })
-          setdisplayErrorPassword("password cannot be greater than 30 character");        
-        }else if(registerData.data.status==="passwordLimitMin"){
-          setloadingPage(false);
-          setuserData({ username: "", password: "" })
-          setdisplayErrorPassword("password cannot be less than 10 character");        
-        }
+        if (registerData.data.status === "userValid") {
+          setuserDataRegister({ username: "", password: "" })
+          console.log("yess")
+          setuserData(registerData.data)
+          setauthStatus(true)
+          setloadingPage(false)
+          navigate(`/channels/@me`);
+        }else if(registerData.data.status === "userExists"){
+            setloadingPage(false);
+            setdisplayError("username is taken");
+          }else if(registerData.data.status==="usernameLimitMin"){
+            setloadingPage(false);
+            setdisplayError("username cannot be less than 4 character");        
+          }else if(registerData.data.status==="usernameLimitMax"){
+            setloadingPage(false);
+            setdisplayError("username cannot be greater than 15 character");        
+          }else if(registerData.data.status==="passwordLimitMax"){
+            setloadingPage(false);
+            setdisplayErrorPassword("password cannot be greater than 30 character");        
+          }else if(registerData.data.status==="passwordLimitMin"){
+            setloadingPage(false);
+            setdisplayErrorPassword("password cannot be less than 10 character");        
+          }
       } catch (error) {
-        console.error("api error", error);
+        console.error("Error In User Register", error);
       }
     } else {
       setdisplayError("username or password cannot be empty");
@@ -59,8 +59,6 @@ export default function RegisterComponent() {
     }
   }
 
-
-  
   document.title =`Register | TheChatApp`;
   return (
     <>
@@ -86,7 +84,7 @@ export default function RegisterComponent() {
                   {displayError?displayError:""}
                 </span>
               </div>
-              <input type="text" maxLength={15} onChange={(e) =>setuserData({ ...userData, username: e.target.value })}value={userData.username}className="p-[5px] outline-none bg-primaryColor text-otherColor rounded-[5px] mb-[5px]"/>
+              <input type="text" maxLength={15} onChange={(e) => setuserDataRegister({ ...userDataRegister, username: e.target.value })}value={userDataRegister.username}className="p-[5px] outline-none bg-primaryColor text-otherColor rounded-[5px] mb-[5px]"/>
               
                <div className="text-[13px] mb-[5px] font-semibold text-otherColor/80">
                 PASSWORD 
@@ -97,7 +95,7 @@ export default function RegisterComponent() {
               </div>
 
               <div className="relative">
-                <input type={displayPassword ? "text" : "password"} maxLength={30} onChange={(e) =>setuserData({ ...userData, password: e.target.value })} value={userData.password} className="p-[5px] outline-none bg-primaryColor text-otherColor w-full rounded-[5px]"/>
+                <input type={displayPassword ? "text" : "password"} maxLength={30} onChange={(e) => setuserDataRegister({ ...userDataRegister, password: e.target.value })} value={userDataRegister.password} className="p-[5px] outline-none bg-primaryColor text-otherColor w-full rounded-[5px]"/>
                 <button onMouseEnter={changedisplayPassword} onMouseLeave={changedisplayPassword} className="absolute right-[5px] top-[5px] p-0">
                   <div className="bg-red-500 hover:bg-otherColor min-w-[5px] min-h-[25px] duration-[0.5s] rounded-[5px]"></div>
                 </button>
