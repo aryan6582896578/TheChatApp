@@ -1,28 +1,28 @@
-import {userDataModel,serverDataModel,inviteDataModel,serverChannelsDataModel, messageDataModel} from "../database/schema/databaseSchema.js";
-import {getServerData,validInviteCode,userDataSeverList,validServerChannelList,getChannelName,getServerChannelMemberList,getUsername, getServerChannelData, getUserData, getServerPermission,} from "../database/managedata.js";
-import {signJwt,verifyJwt,createPasswordHash,checkPasswordHash,} from "../database/managedata/authData.js";
-import { createCustomId } from "../database/managedata/customData.js";
-import uploadImage from "../database/managedata/imageData.js";
+// import {userDataModel,serverDataModel,inviteDataModel,serverChannelsDataModel, messageDataModel} from "../database/schema/databaseSchema.js";
+// import {getServerData,validInviteCode,userDataSeverList,validServerChannelList,getChannelName,getServerChannelMemberList,getUsername, getServerChannelData, getUserData, getServerPermission,} from "../database/managedata.js";
+// import {signJwt,verifyJwt,createPasswordHash,checkPasswordHash,} from "../database/managedata/authData.js";
+// import { createCustomId } from "../database/managedata/customData.js";
+// import uploadImage from "../database/managedata/imageData.js";
 
 export default function runroutes(app, socket,upload) {
-  async function checkJwt(req, res, next) {
-    try {
-      const validToken = verifyJwt(req.cookies.tokenJwt);
+  // async function checkJwt(req, res, next) {
+  //   try {
+  //     const validToken = verifyJwt(req.cookies.tokenJwt);
 
-      if (validToken) {
-        const usernameValidToken = validToken.username;
-        const userIdValidToken = validToken.userId;
-        req.validUser = true,
-        req.username = usernameValidToken,
-        req.userId = userIdValidToken;
-      } else {
-        req.validUser = false;
-      }
-    } catch (error) {
-      console.log("no cookie jwtcheck v1");
-    }
-    next();
-  }
+  //     if (validToken) {
+  //       const usernameValidToken = validToken.username;
+  //       const userIdValidToken = validToken.userId;
+  //       req.validUser = true,
+  //       req.username = usernameValidToken,
+  //       req.userId = userIdValidToken;
+  //     } else {
+  //       req.validUser = false;
+  //     }
+  //   } catch (error) {
+  //     console.log("no cookie jwtcheck v1");
+  //   }
+  //   next();
+  // }
 
 // app.post("/v1/me/updateProfilePicture", checkJwt, async (req, res) => {
 //     async function runMiddleware(req, res, fn) {
@@ -481,35 +481,35 @@ export default function runroutes(app, socket,upload) {
   //   }
   // );
 
-  app.post("/v1/updateServerName/:serverId", checkJwt, async (req, res) => {
-    const userId = req.userId;
-    const serverId = req.params.serverId;
+  // app.post("/v1/updateServerName/:serverId", checkJwt, async (req, res) => {
+  //   const userId = req.userId;
+  //   const serverId = req.params.serverId;
 
-    if (req.validUser && userId && serverId) {
-      const serverData = await getServerData(serverId);
-      if (serverData) {
-        const serverAdminList = serverData.admins;
-        if (serverAdminList.includes(userId)) {
-          const newname = req.body.name;
-          await serverDataModel.findOneAndUpdate({
-            serverId:serverId,
+  //   if (req.validUser && userId && serverId) {
+  //     const serverData = await getServerData(serverId);
+  //     if (serverData) {
+  //       const serverAdminList = serverData.admins;
+  //       if (serverAdminList.includes(userId)) {
+  //         const newname = req.body.name;
+  //         await serverDataModel.findOneAndUpdate({
+  //           serverId:serverId,
             
-          },{
-            name:newname
-          })
-          await socket.emit(`${serverId}`,"updateServerInfo")
-          console.log("server name updated",serverId,"new name ",newname)  
-          res.json({status:"updated",name:newname})   
+  //         },{
+  //           name:newname
+  //         })
+  //         await socket.emit(`${serverId}`,"updateServerInfo")
+  //         console.log("server name updated",serverId,"new name ",newname)  
+  //         res.json({status:"updated",name:newname})   
 
-        } else {
-          res.json({ status: "invalidUser" });
-        }
-      } else {
-        res.json({ status: "invalidData" });
-      }
-    } else {
-      console.log("ff");
-      res.json({ status: "invalidData" });
-    }
-  });
+  //       } else {
+  //         res.json({ status: "invalidUser" });
+  //       }
+  //     } else {
+  //       res.json({ status: "invalidData" });
+  //     }
+  //   } else {
+  //     console.log("ff");
+  //     res.json({ status: "invalidData" });
+  //   }
+  // });
 }

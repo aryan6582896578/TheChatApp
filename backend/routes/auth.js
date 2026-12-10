@@ -1,8 +1,7 @@
 import express from "express";
 import { signJwt,verifyJwt,createPasswordHash,checkPasswordHash, } from "../database/managedata/authData.js";
-import { serverChannelsDataModel, serverDataModel, userDataModel } from "../database/schema/databaseSchema.js";
+import { getUser } from "../database/services/userServices.js";
 import { createCustomId } from "../database/managedata/customData.js";
-import { getUserProfile } from "../database/managedata.js";
 // import  { getGoogleAuthUrl, oauth2Client } from "../auth/googleoauth.js";
 // import url from 'url';
 // import { google } from 'googleapis';
@@ -36,7 +35,7 @@ export default function auth(app,io,upload,redisClient){
   router.get("/@me", checkJwt, async (req, res) => {
     if (req.validUser) {
         try {
-            const userData = await getUserProfile(req.userId);
+            const userData = await getUser(req.userId);
             if(userData){
                 const versionDB = userData.version
                 const versionJWT = req.version
@@ -84,33 +83,16 @@ export default function auth(app,io,upload,redisClient){
                 const defaultServer = "7326033090969600000";
                 const hashedhPassword = await createPasswordHash(passwordData);
                 const timestamp = Date.now();
-                const version = 0;
                 
                 await userDataModel.create({
                     _id: `${userID}`,
                     username: `${usernameData}`,
                     password: `${hashedhPassword}`,
-                    createdDate: `${currentDate}`,
-                    userid: `${userID}`,
-                    userprofileurl: "https://res.cloudinary.com/dz9lsudey/image/upload/v1759405162/default_pfp_aflbjz.png",
-                    lastUpdated:`${timestamp}`,
-                    version:version
+                    userId: `${userID}`,
+                    profileURL: "https://res.cloudinary.com/dz9lsudey/image/upload/v1759405162/default_pfp_aflbjz.png",
+                    version:0
                 });
-
-                await userDataModel.findOneAndUpdate(
-                    { userid: `${userID}` },
-                    { $push: { servers: `${defaultServer}` } }
-                );
-
-                await serverDataModel.findOneAndUpdate(
-                    { serverId: `${defaultServer}` },
-                    { $push: { members: `${userID}` } }
-                );
-
-                await serverChannelsDataModel.findOneAndUpdate(
-                    { serverId: `${defaultServer}` },
-                    { $push: { members: `${userID}` } }
-                );
+                
                 const createToken = signJwt(userID,timestamp,version);
                 const userCreated = await userDataModel.findOne({
                     userid: `${userID}`,

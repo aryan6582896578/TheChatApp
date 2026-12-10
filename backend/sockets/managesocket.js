@@ -1,7 +1,7 @@
-import { getServerChannelData, getServerData } from "../database/managedata.js";
-import { verifyJwt } from "../database/managedata/authData.js";
-import { createCustomId } from "../database/managedata/customData.js";
-import { messageDataModel } from "../database/schema/databaseSchema.js";
+// import { getServerChannelData, getServerData } from "../database/managedata.js";
+// import { verifyJwt } from "../database/managedata/authData.js";
+// import { createCustomId } from "../database/managedata/customData.js";
+// import { messageDataModel } from "../database/schema/databaseSchema.js";
 
 export default async function runsocket(io, redisClient) {
 io.on('connection', (socket) => {

@@ -8,12 +8,11 @@ import cookieParser from "cookie-parser";
 import { dbApp } from "./database/database.js";
 import { createClient } from 'redis';
 
-import runsocket from "./sockets/managesocket.js";
-import runroutes from "./routes/manageroutes.js";
+// import runsocket from "./sockets/managesocket.js";
+// import runroutes from "./routes/manageroutes.js";
 import createDefaultData from "./database/default/createdefault.js";
 const app = express();
 const httpServer = createServer(app);
-
 
 const redisClient = createClient({
     username: 'default',
@@ -35,7 +34,6 @@ function flushCache(){
 // flushCache()
 
 import multer from "multer";
-import { routesv2 } from "./routes/routesv2.js";
 import { routesv1 } from "./routes/routes.js";
 const storage = multer.memoryStorage()
 const upload = multer({ storage })
@@ -66,9 +64,8 @@ const io = new Server(httpServer, {
 });
 
 //manageroutesimages(app,upload)
-runsocket(io,redisClient)
-runroutes(app,io,upload)
-routesv2(app,io,upload,redisClient)
+// runsocket(io,redisClient)
+// routesv2(app,io,upload,redisClient)
 routesv1(app,io,upload,redisClient)
 
 async function runServer() {
