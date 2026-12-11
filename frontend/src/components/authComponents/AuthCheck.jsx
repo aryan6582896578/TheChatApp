@@ -14,7 +14,6 @@ export default function AuthCheck(){
             const getUserData = await axios.get(`${import.meta.env.VITE_BASESERVERURL}/auth/@me`,{
                 withCredentials: true,
             })
-            
             if(getUserData.data){
                 setloading(false)
                 if(getUserData.data.status==="userValid"){

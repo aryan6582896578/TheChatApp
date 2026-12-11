@@ -4,7 +4,7 @@ import axios from "axios";
 export function ServerListComponent() {
   const navigate = useNavigate();
   const parms = useParams()
-  const [serverList, setserverList] = useState(null);
+  const [serverList, setserverList] = useState([]);
   const[username,setusername]=useState("");
   const [serverBoxDisplay ,setserverBoxDisplay] = useState(false);
   const [disableServerCreateButton,setdisableServerCreateButton] =useState("")
@@ -20,11 +20,11 @@ export function ServerListComponent() {
 
   async function getUserData() {
     try {
-      const userData = await axios.get(`${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/@me/serverList`, {
+      const userData = await axios.get(`${import.meta.env.VITE_BASESERVERURL}/user/serverList`, {
         withCredentials: true,
       })
       if(userData){
-        setserverList(userData.data.serverList);
+        setserverList(userData.data);
         setusername(userData.data.username);    
       }
     } catch (error) {
@@ -92,24 +92,25 @@ export function ServerListComponent() {
 
       <div className="flex">
         <button onClick={() => {
-            navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat`);
+            navigate(`/channels/@me`);
           }}
           className="min-w-[5px] min-h-[40px] bg-textColor mt-[15px] mb-[15px] cursor-pointer hover:bg-otherColor duration-500 ml-auto mr-auto "
         />
       </div>
 
-      <div className="flex flex-col  pt-[10px] overflow-y-scroll overflow-x-hidden scrollbar-hide">
-        {Object.entries(serverList || {}).map(([serverId, serverName]) => (
-          <div key={serverId} className="m-auto relative group text-otherColor/50">
+      <div className="flex flex-col  pt-[10px] overflow-y-scroll overflow-x-hidden scrollbar-hide z-[1000]">
+        {serverList.map((x,y) => (
+          <div key={y} className="m-auto relative group text-otherColor/50">
             <button onClick={() =>{
-                navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat/${serverId}`)
+                navigate(`/channels/${x?.serverId?.serverId}`)
             }}
               className="text-[20px] bg-secondaryColor/50 border-transparent border-solid border-[2px] hover:border-otherColor/50 text-otherColor/50 w-[50px] h-[50px] m-auto mb-[10px] rounded-[50px]  hover:text-otherColor duration-[0.5s] cursor-pointer">
-              {serverName?.[0]}
+              {`${x?.serverId?.profileURL}`?<img src={`${x?.serverId?.profileURL}`} className="rounded-[50px]" alt="pfp" />:<div>{`${x?.serverId?.name[0]}`}</div>}
+              
             </button>
             <div className="absolute text-textColor left-[55px] top-2 w-fit whitespace-nowrap p-[5px] rounded-[5px] bg-gray-950 text-[15px] font-semibold 
             opacity-0 group-hover:opacity-100 transition">
-              {serverName}
+              {x?.serverId?.name}
             </div>
           </div>
         ))}

@@ -1,9 +1,8 @@
 import { createRoot, ReactDOM } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router";
 import "./index.css";
 import HomePage from "./components/homePageComponents/HomePage.jsx";
 import ErrorPage from "./components/otherComponents/ErrorPage.jsx";
-import AuthCheckMain from "./components/authComponents/AuthCheckMain.jsx";
 import AuthCheckPre from "./components/authComponents/AuthCheckPre.jsx";
 import ChatPage from "./components/homePageComponents/chatPage.jsx";
 import AuthCheckRoute from "./components/authComponents/AuthCheckRoute.jsx"
@@ -13,6 +12,7 @@ import axios from "axios";
 import LoginComponent from "./components/authComponents/LoginComponent.jsx";
 import AuthCheck from "./components/authComponents/AuthCheck.jsx";
 import RegisterComponent from "./components/authComponents/RegisterComponent.jsx";
+import AuthCheckMain from "./components/authComponents/authCheckMain.jsx";
 
 
 let container = null;
@@ -54,13 +54,14 @@ document.addEventListener("DOMContentLoaded",async function (event) {
         <Route path="/" element={<HomePage />} />
         <Route path="*" element={<ErrorPage />} />
         <Route element={<AuthCheck/>}>
-          <Route  element={<AuthCheckPre />}>
+          <Route element={<AuthCheckPre />}>
             <Route path="login" element={<LoginComponent />} />
             <Route path="register" element={< RegisterComponent/>} />
           </Route>
-          <Route path={`/channels/`} element={<AuthCheckMain />}>
-            <Route path="@me" element={<ChatPage/>} />
-            <Route path=":serverId/" element={<AuthCheckRoute/>} >
+          <Route path="/channels" element={<AuthCheckMain />}>
+            <Route index element={<Navigate to="@me" replace />} />
+            <Route index path="@me" element={<ChatPage/>} />
+            <Route path=":serverId" element={<AuthCheckRoute/>} >
               <Route path=":channelId?" element={< MainChatPage />} />
             </Route>
           </Route>

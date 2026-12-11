@@ -1,14 +1,16 @@
 import express from "express";
 import { signJwt,verifyJwt,createPasswordHash,checkPasswordHash, } from "../database/managedata/authData.js";
-import { getUser } from "../database/services/userServices.js";
+import { getUser, getUserServerList } from "../database/services/userServices.js";
 import { createCustomId } from "../database/managedata/customData.js";
+import { serverMemberListModel, userListModel } from "../database/schema/databaseSchema.js";
+import mongoose from "mongoose";
 // import  { getGoogleAuthUrl, oauth2Client } from "../auth/googleoauth.js";
 // import url from 'url';
 // import { google } from 'googleapis';
 // import crypto from 'crypto';
 const router = express.Router({ mergeParams: true })
 
-export default function auth(app,io,upload,redisClient){
+export default function auth(io,upload,redisClient){
   async function checkJwt(req, res, next) {
       try {
         const cookie = req.cookies.jwtToken;
@@ -35,23 +37,21 @@ export default function auth(app,io,upload,redisClient){
   router.get("/@me", checkJwt, async (req, res) => {
     if (req.validUser) {
         try {
+            const a = await getUserServerList(req.userId)
             const userData = await getUser(req.userId);
             if(userData){
                 const versionDB = userData.version
                 const versionJWT = req.version
                 if(versionDB===versionJWT){
-                    return res.json({
-                    status: "userValid",
-                    username: userData.username,
-                    userprofileurl: userData.userprofileurl,
-                    userId:req.userId
-                    });
+                    return res.json(userData);
                 }else{
                     res.clearCookie("jwtToken");
                     return res.json({ status: "jwtInvalid" });
                 }
             }else{
-                console.log("error in @me auth ",userData)
+                res.clearCookie("jwtToken");
+                return res.json({ status: "jwtInvalid" });
+                
             }
         } catch (error) {
             console.log("error in @me auth ",error)
@@ -76,43 +76,56 @@ export default function auth(app,io,upload,redisClient){
         }else if(passwordData.length<10){
             res.json({status:"passwordLimitMin"})
         }else{
+            const session = await mongoose.startSession();
             try {
-                const date = new Date();
-                const currentDate = date.toUTCString();
-                const userID = createCustomId().toString();
-                const defaultServer = "7326033090969600000";
+                const userId = createCustomId().toString();
+                const serverUserId = createCustomId().toString();
+                const defaultServerId = "7326033090969600000";
                 const hashedhPassword = await createPasswordHash(passwordData);
                 const timestamp = Date.now();
-                
-                await userDataModel.create({
-                    _id: `${userID}`,
-                    username: `${usernameData}`,
-                    password: `${hashedhPassword}`,
-                    userId: `${userID}`,
-                    profileURL: "https://res.cloudinary.com/dz9lsudey/image/upload/v1759405162/default_pfp_aflbjz.png",
-                    version:0
-                });
-                
-                const createToken = signJwt(userID,timestamp,version);
-                const userCreated = await userDataModel.findOne({
-                    userid: `${userID}`,
-                });
 
-                console.log(userCreated, "new user created");
+                await session.withTransaction(async()=>{
+                    await userListModel.create([{
+                        _id: `${userId}`,
+                        username: `${usernameData}`,
+                        password: `${hashedhPassword}`,
+                        userId: `${userId}`,
+                        profileURL: "https://res.cloudinary.com/dz9lsudey/image/upload/v1759405162/default_pfp_aflbjz.png",
+                        version:0
+                    }],{session});
+
+                    await serverMemberListModel.create([{
+                        _id:serverUserId,
+                        serverId:`${defaultServerId}`,
+                        userId:userId,
+                        roles:[defaultServerId]
+                    }],{session})
+
+
+                })
+                const createToken = signJwt(userId,timestamp,0);
                 res.cookie("jwtToken",createToken,{
                     maxAge: 15 * 24 * 60 * 60 * 1000,
-                    httpOnly:true}
+                    httpOnly:true,
+                    sameSite: "lax",
+                    path: "/"}
                 );
-
                 return res.json({
                     status: "userValid",
                     username: usernameData,
                     userprofileurl: "https://res.cloudinary.com/dz9lsudey/image/upload/v1759405162/default_pfp_aflbjz.png",
-                    userId:userID
+                    userId:userId
                 });
+
             } catch (error) {
-                res.json({ status: "userExists" });
+                if(error.code ===11000){
+                    res.json({ status: "userExists" });
+                }else{
+                    res.json({ status: "serverError" });
+                }
                 console.log(error, "some err in register");
+            }finally{
+                await session.endSession();
             }
         }
         }
@@ -125,20 +138,19 @@ export default function auth(app,io,upload,redisClient){
             const usernameData = req.body.username;
             const passwordData = req.body.password;
             if (usernameData.length>=4 && passwordData.length>=10) { // return error message for length
-                const getUserdata = await userDataModel.findOne({ username: usernameData });
+                const getUserdata = await userListModel.findOne({ username: usernameData });
                 if (getUserdata) {
-                    const userID = getUserdata.userid;
+                    const userID = getUserdata.userId;
                     const checkHash = await checkPasswordHash(passwordData,getUserdata.password);
                     try {
                         if (getUserdata && checkHash === true) {
                             const timestamp = Date.now();
                             const version = getUserdata.version
-                            const setRedisData = await redisClient.hSet(getUserdata.userid,{
-                                userprofileurl:getUserdata.userprofileurl,
-                                lastUpdated:getUserdata.lastUpdated,
-                                username:usernameData
-                            })
-
+                            // const setRedisData = await redisClient.hSet(getUserdata.userid,{
+                            //     userprofileurl:getUserdata.userprofileurl,
+                            //     lastUpdated:getUserdata.lastUpdated,
+                            //     username:usernameData
+                            // })
                             const createToken = signJwt(userID,timestamp,version);
                             console.log("New Login: ",usernameData,timestamp)
                             res.cookie("jwtToken",createToken,{
@@ -159,7 +171,6 @@ export default function auth(app,io,upload,redisClient){
                         console.log(error, "some err in login");
                     }
                     } else {
-                        console.log("nooo get data")
                         res.json({ status: "userInValid" });
                     }
             }else{

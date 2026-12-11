@@ -107,7 +107,7 @@ export function UserSettingComponent({setsettingDisplay}){
             <div className="flex">
               <div className="bg-secondaryColor">
                 <div className="relative">
-                  <img src={userData.userprofileurl} alt="userpfp" className="w-[80px] h-[80px] rounded-[100%] bg-gray-900"/>
+                  <img src={userData.profileURL} alt="userpfp" className="w-[80px] h-[80px] rounded-[100%] bg-gray-900"/>
                   <button className=" bg-textColor w-[80%] ml-auto mr-auto flex  mt-[5px] rounded-[3px] font-semibold  hover:bg-red-500 cursor-pointer duration-[0.5s]" onClick={()=>{
                     setuploadProfileComponentDisplay(true)
                   }}>

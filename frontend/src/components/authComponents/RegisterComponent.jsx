@@ -42,6 +42,8 @@ export default function RegisterComponent() {
           }else if(registerData.data.status==="passwordLimitMin"){
             setloadingPage(false);
             setdisplayErrorPassword("password cannot be less than 10 character");        
+          }else{
+            setdisplayError("server error");
           }
       } catch (error) {
         console.error("Error In User Register", error);

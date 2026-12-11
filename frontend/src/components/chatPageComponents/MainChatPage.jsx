@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router";
-import { useEffect, useState,useRef } from "react";
+import { useEffect, useState,useRef, useContext } from "react";
 import axios from "axios";
 import {ServerListComponent} from "../userComponents/ServerListComponent.jsx"
 import ChannelListComponent from "./ChannelListComponent.jsx";
@@ -9,8 +9,11 @@ import { ChatBoxComponent } from "./ChatBoxComponent.jsx";
 import { MemberListComponent } from "./MemberListComponent.jsx";
 import { UserProfileComponent } from "../userComponents/UserProfileComponent.jsx";
 import { emitter, getJwtCookie, socket } from "../managesocket.js";
+import { ServerAuthContext } from "../authComponents/AuthCheckRoute.jsx";
+import LoadingPage from "../otherComponents/loadingPage.jsx";
 
 export default function MainChatPage() {
+  const [loading,setloading]=useState(true);
   const [channelCheck, setchannelCheck] = useState(false);
   const [displayMemberListComponent,setdisplayMemberListComponent ]=useState(true);
   const navigate = useNavigate();
@@ -18,33 +21,18 @@ export default function MainChatPage() {
   const userId = useRef(null)
   async function getChannelData() {
     try {
-      const channelListData = await axios.get(`${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/s/${parms.serverId}/channelList`,{
+      const channelData = await axios.get(`${import.meta.env.VITE_BASESERVERURL}/server/${parms.serverId}/${parms.channelId}`,{
           withCredentials: true,
         });
-      console.log("getChannelData",channelListData.data)
-      if(!userId.current){
-        userId.current=channelListData.data.userId;
+      if(channelData.data){
+        setloading(false);
       }
-      if(channelListData.data.status === "userInValid"){
-        navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat`)
-      }else{
-        const data = Object.keys(channelListData.data.channelList);   
-        if (parms.channelId) {
-          if (data.includes(parms.channelId)) {
-            setchannelCheck(true);
-          } else {
-            navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat/${parms.serverId}`)
-          }
-        } else {  
-          if (data[0]) {
-            setchannelCheck(true);
-            navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat/${parms.serverId}/${data[0]}`);
-          }else{
-            setchannelCheck(false);
-            navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat/${parms.serverId}`);
-          }
-        }
+      if(channelData?.data?.status==="userValid"){
+        setchannelCheck(true);
+      }else if(channelData?.data?.status==="userInvalid"){
+        navigate(`/channels/${parms.serverId}`)
       }
+
     } catch (error) {
       console.error(error, "error channel switch");
     }
@@ -57,27 +45,30 @@ export default function MainChatPage() {
   useEffect(() => {
     getChannelData();
     console.log("inside some effect");
-  }, [parms.serverId]);
-  useEffect(() => {
-    const serverId = parms.serverId;
-    socket.on(`${serverId}`,async (serverData)=>{
-      console.log(serverData,"hmm")
-      if(serverData.type==="MainChatPage"){
-        if(serverData.refresh==="serverName"){
-          emitter.emit("updateName",serverData)
-        }else if(serverData.refresh==="serverMemberList"){
-          emitter.emit("updateMemberList",serverData)
-        }else if(serverData.refresh === "serverChannelList"){
-          emitter.emit("updateChannelList",serverData)
-        }
-      }  
-    })
-    return () => {
-      socket.off(`${parms.serverId}`);
-    }
-  }, [parms.serverId])
+  }, [parms.channelId]);
 
+  // useEffect(() => {
+  //   const serverId = parms.serverId;
+  //   socket.on(`${serverId}`,async (serverData)=>{
+  //     console.log(serverData,"hmm")
+  //     if(serverData.type==="MainChatPage"){
+  //       if(serverData.refresh==="serverName"){
+  //         emitter.emit("updateName",serverData)
+  //       }else if(serverData.refresh==="serverMemberList"){
+  //         emitter.emit("updateMemberList",serverData)
+  //       }else if(serverData.refresh === "serverChannelList"){
+  //         emitter.emit("updateChannelList",serverData)
+  //       }
+  //     }  
+  //   })
+  //   return () => {
+  //     socket.off(`${parms.serverId}`);
+  //   }
+  // }, [parms.serverId])
 
+  if(loading){
+    return <LoadingPage someError={"loo"}/>
+  }
   return (
     <div className="bg-primaryColor flex h-full overflow-hidden max-w-svw">
       <ServerListComponent/>
@@ -92,7 +83,7 @@ export default function MainChatPage() {
         <ChannelHeadComponent setdisplayMemberListComponent={setdisplayMemberListComponent} displayMemberListComponent={displayMemberListComponent}/>
         <div className="flex w-full overflow-hidden h-full">
           <ChatBoxComponent userId={userId}/>
-          <MemberListComponent displayMemberListComponent={displayMemberListComponent}/>
+          {/* <MemberListComponent displayMemberListComponent={displayMemberListComponent}/> */}
         </div>
       </div>:<NoChannel/>}
 

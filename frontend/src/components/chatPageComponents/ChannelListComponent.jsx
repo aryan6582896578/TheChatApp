@@ -1,11 +1,13 @@
-import { useState, useRef, useEffect, useEffectEvent } from "react";
+import { useState, useRef, useEffect, useEffectEvent, useContext } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import axios from "axios";
 import { emitter } from "../managesocket";
+import { ServerAuthContext } from "../authComponents/AuthCheckRoute";
 export default function ChannelListComponent() {
   const navigate = useNavigate();
   const parms = useParams();
-
+  const {serverData,serverAuthStatus}=useContext(ServerAuthContext);
+  
   const [channelId, setchannelId] = useState([]);
   const [channelName, setchannelName] = useState(["Loading..."]);
 
@@ -55,8 +57,6 @@ export default function ChannelListComponent() {
     }
   }
   useEffect(() => {
-    getServerData();
-    getChannelData();
     return () => {
       setcreateChannelName("");
       setchannelId([]);
@@ -87,17 +87,16 @@ export default function ChannelListComponent() {
             setdisplayCreateChannelBox(true);
           }}>+</button>
       </div>
-      {channelName.map((channelName, x) => {
+
+      {serverData.channelList.map((x,y) => {
         return (
-          <div className="flex w-full relative" key={x}>
-            <div id={channelId[x]} key={x} className={`flex w-full text-[20px] m-[5px] ml-[1px] rounded-[5px] mb-[5px] p-[5px] pl-0 pr-0 font-medium text-otherColor/90 relative ${channelId[x] === parms.channelId ? "bg-otherColor/5" : ""} hover:text-otherColor  hover:bg-otherColor/5 overflow-clip cursor-pointer`} onClick={() => {
-                navigate(`/${import.meta.env.VITE_VERSION_LIVE}/@me/chat/${parms.serverId}/${channelId[x]}`)
+          <div className="flex w-full relative" key={y}>
+            
+            <div id={x.channelId} key={x} className={`flex w-full text-[20px] m-[5px] ml-[1px] rounded-[5px] mb-[5px] p-[5px] pl-0 pr-0 font-medium text-otherColor/90 relative ${channelId[x] === parms.channelId ? "bg-otherColor/5" : ""} hover:text-otherColor  hover:bg-otherColor/5 overflow-clip cursor-pointer`} onClick={() => {
+                navigate(`/channels/${parms.serverId}/${x.channelId}`)
               }}>
               <span className="ml-[10px] mr-[10px] text-otherColor/60 ">#</span>
-              {channelName}
-              {adminCheck ? (channelId[x] === parms.channelId ? (<div className={`absolute min-w-[5px] h-full top-0 ${channelSettingDisplay ? "bg-red-500" : "bg-textColor"}`}onClick={() => 
-              {channelSettingDisplay? setchannelSettingDisplay(false): setchannelSettingDisplay(true)}}></div>) : ("")) : ("")}
-              {channelId[x] === parms.channelId ? (channelSettingDisplay ? (<ChannelSettingBox deleteChannel={deleteChannel}/>) : ("")) : ("")}
+              {x.name}
             </div>
           </div>
         );

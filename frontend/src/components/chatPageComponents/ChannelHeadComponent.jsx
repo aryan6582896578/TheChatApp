@@ -17,7 +17,7 @@ export default function ChannelHeadComponent({setdisplayMemberListComponent,disp
         }
     }
     useEffect(() => {
-        getChannelData()
+        // getChannelData()
         return () => {
           setchannelName("")
         }

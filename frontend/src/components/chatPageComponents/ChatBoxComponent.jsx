@@ -81,8 +81,8 @@ export function ChatBoxComponent({userId}) {
   }
 
   useEffect(() => {
-    getUserData()
-    getMessage()
+    // getUserData()
+    // getMessage()
     
     const jwtToken = getJwtCookie();
     const serverId = parms.serverId;

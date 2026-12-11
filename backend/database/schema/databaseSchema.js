@@ -20,32 +20,33 @@ const serverListSchema = new Schema({
     bannerURL:{type:String},
     isDeleted:{type:Boolean,default:false}
 },{ timestamps: true });
-serverListSchema.index({serverId:1},{unique:true});
+serverListSchema.index({serverId:1});
 const serverListModel = mongoose.model("serverList", serverListSchema);
 
 const serverChannelListSchema = mongoose.Schema({
     _id:{type:String,required:true},
     name:{type:String,required: true},
     channelId:{type:String,required:true},
-    serverId:{type:String,ref:'serverListModel',required: true},
-    isPrivate:{type:Boolean,default:false}
+    serverId:{type:String,required: true},
+    position:{type:Number,required:true},
+    isPrivate:{type:Boolean,required:true},
+    isViewOnly:{type:Boolean,required:true}
     },{ timestamps: true });
-serverChannelListSchema.index({serverId:1},{unique:true});    
+serverChannelListSchema.index({serverId:1,position:1});    
 const serverChannelListModel = mongoose.model("serverChannelList", serverChannelListSchema);
 
 const serverMemberListSchema = new Schema({
-    _id:{type:String,required:true},
-    serverId:{type: String,required: true},
+    _id:{type:String},
+    serverId:{type: String,ref:"serverList",required: true},
     userId:{type:String,required:true},
-    roles: [{type: String,ref: "serverRoleListModel"}]
+    roles: [{type: String,ref: "serverRoleList"}]
 },{timestamps:true});
-serverMemberListSchema.index({serverId:1});
-const serverMemberListModel = mongoose.model("serverMemberList",serverChannelListSchema);
+serverMemberListSchema.index({userId:1});
+const serverMemberListModel = mongoose.model("serverMemberList",serverMemberListSchema);
 
 const serverRoleListSchema = new Schema({
     _id:{type:String,required:true},
-    serverId:{type: String,required: true},
-    userId:{type:String,required:true},
+    serverId:{type: String,ref:"serverList",required: true},
     roleId:{type:String,required:true},
     name:{type:String,required:true},
     permissions:[{type:String}]

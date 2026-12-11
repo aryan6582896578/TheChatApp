@@ -1,8 +1,10 @@
-import { useState,useEffect } from "react";
+import { useState,useEffect, useContext } from "react";
 import { useParams } from "react-router";
 import axios from "axios";
 import { emitter, socket } from "../managesocket";
+import { ServerAuthContext } from "../authComponents/AuthCheckRoute";
 export function ServerSettingComponent() {
+  const {serverData,serverAuthStatus}=useContext(ServerAuthContext);
   const parms = useParams();
   const [serverInfo, setserverInfo] = useState({serverName:"Loading...",serverInviteCode:false,serverProfileUrl:null});
   const [serverSettingDisplay, setserverSettingDisplay] = useState(false);
@@ -18,42 +20,26 @@ export function ServerSettingComponent() {
           setserverSettingDisplay(false)
         }     
   }
-
-  async function getServerData() {
-    const serverData = await axios.get(`${import.meta.env.VITE_SERVERURL}${import.meta.env.VITE_VERSION_LIVE}/s/${parms.serverId}/serverInfo`,{
-        withCredentials: true,
-    })
-    if(serverData.data.serverName){
-      setserverInfo({...serverInfo,serverName:serverData.data.serverName,serverProfileUrl:serverData.data.serverprofileurl})
-    }
-    if(serverData.data.adminStatus===true){
-      setadminCheck(true)
-    }
-  }
   useEffect(() => {
-    getServerData();
     setserverSettingDisplay(false);
   },[parms.serverId]);
 
-  useEffect(() => {
-    emitter.on("updateName",(updateData)=>{
-      // console.log(updateData)
-      if(updateData.refresh==="serverName"){
-        getServerData();
-      }
-    })
-  }, [])
   
   return (
-    <div className="sm:w-[250px] h-[45px] bg-primaryColor relative flex overflow-hidden flex-col text-otherColor">
-      <div className={`text-[20px] p-[5px] font-semibold hover:text-otherColor cursor-pointer duration-[0.5s] `}>
-        {serverInfo.serverName}
+    <div className="sm:w-[250px] max-h-[150px] min-h-[40px] bg-primaryColor relative overflow-hidden text-otherColor flex flex-col">
+      <div className="h-[40px] flex relative">
+        <div className={`text-[20px] p-[5px] font-semibold hover:text-otherColor cursor-pointer duration-[0.5s] `}>
+          {serverData?.member?.serverId?.name}
+        </div>
+        <button className={`min-w-[5px] min-h-[100%] absolute end-0 bg-textColor  ${adminCheck?"hover:bg-red-500":"hover:bg-otherColor/50"}  rounded-[10%] hover:cursor-pointer duration-[0.5s]`} onClick={()=>{
+          {adminCheck?setserverSettingDisplay(true):""}
+        }}/>
       </div>
-      <button className={`min-w-[5px] min-h-[100%] absolute end-0 bg-textColor  ${adminCheck?"hover:bg-red-500":"hover:bg-otherColor/50"}  rounded-[10%] hover:cursor-pointer duration-[0.5s]`} onClick={()=>{
-        {adminCheck?setserverSettingDisplay(true):""}
-      }}/>
+      {`${serverData?.member?.serverId?.bannerURL}`?
+      <div className="h-[100px] bg-black">
+        <img src={`${serverData?.member?.serverId?.bannerURL}`}  className="flex object-scale-down"/>
+      </div>:""}
       {serverSettingDisplay ? (<ServerSettingDisplay setserverSettingDisplay={setserverSettingDisplay} createServerInvite={createServerInvite} serverInfo={serverInfo} />) : ("")}
-      
     </div>
   );
 }
